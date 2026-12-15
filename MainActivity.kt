@@ -1,239 +1,327 @@
+
 package com.bulkmessagepro
 
-import android.Manifest
 import android.app.Activity
-import android.content.ContentValues
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.content.pm.PackageManager
 import android.provider.ContactsContract
-import android.telephony.SmsManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.View
 import android.widget.*
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import org.apache.poi.ss.usermodel.WorkbookFactory
-import java.util.Locale
-
-data class Customer(val name: String, val phone: String)
 
 class MainActivity : Activity() {
-    private val customers = linkedMapOf<String, Customer>()
-    private lateinit var countView: TextView
-    private lateinit var preview: TextView
-    private lateinit var messageBox: EditText
-    private lateinit var numberBox: EditText
-    private val importCode = 301
-    private val permissionCode = 302
+
+    private lateinit var root: LinearLayout
+    private lateinit var status: TextView
+    private lateinit var phone: EditText
+    private lateinit var message: EditText
+    private lateinit var contactCount: TextView
+    private var dark = true
+
+    private val blue = Color.rgb(91, 105, 245)
+    private val green = Color.rgb(27, 175, 120)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        render()
+        showDashboard()
     }
 
-    private fun render() {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 24)
-            setBackgroundColor(0xFFF5F7FA.toInt())
+    private fun dp(v: Int): Int =
+        (v * resources.displayMetrics.density).toInt()
+
+    private fun rounded(color: Int, radius: Int = 22): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
         }
-        val title = TextView(this).apply {
-            text = "Bulk Message Pro"
-            textSize = 26f
-            setTextColor(0xFF123B32.toInt())
+    }
+
+    private fun text(
+        value: String,
+        size: Float,
+        color: Int,
+        bold: Boolean = false
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+        }
+    }
+
+    private fun showDashboard() {
+        val bg = if (dark) Color.rgb(17, 20, 38) else Color.rgb(243, 245, 252)
+        val card = if (dark) Color.rgb(34, 39, 62) else Color.WHITE
+        val fg = if (dark) Color.WHITE else Color.rgb(30, 35, 55)
+        val muted = if (dark) Color.rgb(174, 183, 205) else Color.GRAY
+
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility =
+            if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg)
+        }
+
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(25), dp(20), dp(25))
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        layout.addView(title)
-        layout.addView(TextView(this).apply {
-            text = "Universal business messaging"
-            textSize = 14f
-            setTextColor(0xFF64748B.toInt())
-        })
-        countView = TextView(this).apply {
-            textSize = 18f
-            setPadding(0, 24, 0, 16)
-        }
-        layout.addView(countView)
-        addButton(layout, "Import Excel / CSV contacts") { chooseFile() }
-        addButton(layout, "Import saved phone contacts") { loadPhoneContacts() }
 
-        layout.addView(TextView(this).apply {
-            text = "Message (use {name} to personalize)"
-            textSize = 15f
-            setPadding(0, 20, 0, 6)
-        })
-        messageBox = EditText(this).apply {
-            minLines = 3
-            setText("Hello {name}, we have an update for you.")
-            setPadding(12, 10, 12, 10)
-            setBackgroundColor(0xFFFFFFFF.toInt())
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        layout.addView(messageBox)
-        numberBox = EditText(this).apply {
-            hint = "Single phone number (optional)"
+
+        heading.addView(text("BULK MESSAGE PRO", 12f, blue, true))
+        heading.addView(text("Your Smart Workspace", 23f, fg, true))
+        header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+
+        val themeButton = Button(this).apply {
+            text = if (dark) "☀ Light" else "☾ Dark"
+            setTextColor(fg)
+            background = rounded(card, 18)
+            setOnClickListener {
+                dark = !dark
+                showDashboard()
+            }
+        }
+        header.addView(themeButton)
+        content.addView(header)
+
+        val subtitle = text("Manage your messaging campaigns", 13f, muted)
+        subtitle.setPadding(0, dp(8), 0, dp(22))
+        content.addView(subtitle)
+
+        val overview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(
+                if (dark) Color.rgb(55, 64, 112)
+                else Color.rgb(225, 231, 255), 24
+            )
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+        }
+
+        overview.addView(text("CAMPAIGN OVERVIEW", 12f,
+            if (dark) Color.WHITE else blue, true))
+
+        contactCount = text("Contacts: Not loaded", 21f,
+            if (dark) Color.WHITE else Color.rgb(35, 45, 90), true)
+        contactCount.setPadding(0, dp(12), 0, dp(5))
+        overview.addView(contactCount)
+        overview.addView(text("Your messaging activity starts here.",
+            12f, if (dark) Color.LTGRAY else Color.DKGRAY))
+
+        content.addView(overview, margin(0, 0, 0, 22))
+
+        content.addView(text("QUICK ACTIONS", 13f, muted, true))
+        content.addView(actionCard("✉", "SMS MESSAGING",
+            "Create and send an SMS", blue, card, fg, muted) {
+            openSms()
+        }, margin(0, 12, 0, 10))
+
+        content.addView(actionCard("●", "WHATSAPP",
+            "Open WhatsApp message", green, card, fg, muted) {
+            openWhatsApp()
+        }, margin(0, 0, 0, 10))
+
+        content.addView(actionCard("♙", "CONTACT MANAGER",
+            "Check contacts on your phone", Color.rgb(150, 105, 230),
+            card, fg, muted) {
+            readContacts()
+        }, margin(0, 0, 0, 22))
+
+        content.addView(text("COMPOSE MESSAGE", 13f, muted, true))
+
+        phone = EditText(this).apply {
+            hint = "Mobile number with country code"
+            setSingleLine(true)
             inputType = 3
+            setTextColor(fg)
+            setHintTextColor(muted)
+            background = rounded(card, 16)
+            setPadding(dp(15), dp(12), dp(15), dp(12))
         }
-        layout.addView(numberBox)
-        addButton(layout, "Open WhatsApp message") { openWhatsApp() }
-        addButton(layout, "Send SMS to entered number") { sendSms() }
-        addButton(layout, "Show imported contacts") { showContacts() }
-        preview = TextView(this).apply {
-            textSize = 13f
-            setPadding(0, 16, 0, 0)
-            setTextColor(0xFF334155.toInt())
+        content.addView(phone, margin(0, 12, 0, 10))
+
+        message = EditText(this).apply {
+            hint = "Type your message here..."
+            minLines = 4
+            gravity = Gravity.TOP
+            setTextColor(fg)
+            setHintTextColor(muted)
+            background = rounded(card, 16)
+            setPadding(dp(15), dp(15), dp(15), dp(15))
         }
-        layout.addView(preview)
-        layout.addView(TextView(this).apply {
-            text = "Safety: message only customers who have agreed to receive your updates. WhatsApp sending is user-confirmed; this starter does not automate WhatsApp."
-            textSize = 12f
-            setTextColor(0xFF64748B.toInt())
-            setPadding(0, 18, 0, 0)
-        })
-        val scroll = ScrollView(this).apply { addView(layout) }
-        setContentView(scroll)
-        refreshCount()
-    }
+        content.addView(message, margin(0, 0, 0, 12))
 
-    private fun addButton(parent: LinearLayout, label: String, action: () -> Unit) {
-        val b = Button(this).apply { text = label; setOnClickListener { action() } }
-        parent.addView(b)
-    }
-
-    private fun chooseFile() {
-        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "text/csv", "text/comma-separated-values", "text/plain"
-            ))
+        val sendRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
         }
-        startActivityForResult(i, importCode)
-    }
 
-    @Deprecated("Uses the activity result API for broad Android compatibility")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == importCode && resultCode == RESULT_OK) {
-            data?.data?.let { uri ->
-                try {
-                    contentResolver.openInputStream(uri)?.use { input ->
-                        val name = getFileName(uri).lowercase(Locale.ROOT)
-                        if (name.endsWith(".csv") || name.endsWith(".txt")) importCsv(input.bufferedReader().readLines())
-                        else importExcel(input)
-                    }
-                    refreshCount()
-                    Toast.makeText(this, "Contacts imported", Toast.LENGTH_LONG).show()
-                } catch (e: Exception) {
-                    Toast.makeText(this, "Import failed: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
+        val sms = Button(this).apply {
+            text = "Open SMS"
+            setTextColor(Color.WHITE)
+            background = rounded(blue, 16)
+            setOnClickListener { openSms() }
         }
-    }
+        sendRow.addView(sms, LinearLayout.LayoutParams(0, dp(52), 1f))
 
-    private fun getFileName(uri: Uri): String {
-        return uri.lastPathSegment ?: "contacts.xlsx"
-    }
-
-    private fun importCsv(lines: List<String>) {
-        lines.drop(1).forEach { line ->
-            val cols = line.split(",").map { it.trim().trim('"') }
-            if (cols.size >= 2) addCustomer(cols[0], cols[1])
+        val wa = Button(this).apply {
+            text = "WhatsApp"
+            setTextColor(Color.WHITE)
+            background = rounded(green, 16)
+            setOnClickListener { openWhatsApp() }
         }
+        val waParams = LinearLayout.LayoutParams(0, dp(52), 1f)
+        waParams.marginStart = dp(10)
+        sendRow.addView(wa, waParams)
+
+        content.addView(sendRow)
+
+        status = text("● Ready to use", 13f, muted)
+        status.setPadding(0, dp(20), 0, dp(10))
+        content.addView(status)
+
+        content.addView(text(
+            "Bulk Message Pro  •  Smart Communication",
+            11f, muted
+        ).apply { gravity = Gravity.CENTER })
+
+        scroll.addView(content)
+        root.addView(scroll)
+        setContentView(root)
     }
 
-    private fun importExcel(input: java.io.InputStream) {
-        WorkbookFactory.create(input).use { workbook ->
-            val sheet = workbook.getSheetAt(0)
-            for (r in 1..sheet.lastRowNum) {
-                val row = sheet.getRow(r) ?: continue
-                val name = row.getCell(0)?.toString()?.trim().orEmpty()
-                val phone = row.getCell(1)?.toString()?.trim().orEmpty()
-                addCustomer(name, phone)
-            }
+    private fun margin(l: Int, t: Int, r: Int, b: Int) =
+        LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(l), dp(t), dp(r), dp(b))
         }
-    }
 
-    private fun addCustomer(name: String, rawPhone: String) {
-        val phone = rawPhone.filter { it.isDigit() || it == '+' }
-        val digits = phone.filter { it.isDigit() }
-        if (digits.length in 10..15) {
-            val key = digits
-            customers[key] = Customer(name.ifBlank { "Customer" }, phone)
+    private fun actionCard(
+        icon: String,
+        title: String,
+        description: String,
+        accent: Int,
+        card: Int,
+        fg: Int,
+        muted: Int,
+        action: () -> Unit
+    ): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(card, 20)
+            setPadding(dp(16), dp(17), dp(12), dp(17))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
         }
-    }
 
-    private fun loadPhoneContacts() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)
-            != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_CONTACTS), permissionCode)
-            return
+        val symbol = TextView(this).apply {
+            text = icon
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(accent)
+            background = rounded(
+                if (dark) Color.rgb(48, 54, 80)
+                else Color.rgb(239, 241, 255), 15
+            )
         }
-        readContacts()
-    }
+        box.addView(symbol, LinearLayout.LayoutParams(dp(52), dp(52)))
 
-    private fun readContacts() {
-        val cursor = contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null
-        )
-        cursor?.use {
-            while (it.moveToNext()) {
-                val name = it.getString(0) ?: "Customer"
-                val phone = it.getString(1) ?: ""
-                addCustomer(name, phone)
-            }
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, 0, 0)
         }
-        refreshCount()
-    }
+        labels.addView(text(title, 14f, fg, true))
+        labels.addView(text(description, 11f, muted))
+        box.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(text("›", 27f, accent, true))
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, results: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, results)
-        if (requestCode == permissionCode && results.firstOrNull() == PackageManager.PERMISSION_GRANTED) readContacts()
+        return box
     }
 
     private fun openWhatsApp() {
-        val phone = numberBox.text.toString().filter { it.isDigit() }
-        if (phone.length < 10) {
-            Toast.makeText(this, "Enter one customer number with country code", Toast.LENGTH_LONG).show()
-            return
-        }
-        val msg = Uri.encode(messageBox.text.toString().replace("{name}", "Customer"))
-        val url = Uri.parse("https://wa.me/$phone?text=$msg")
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, url))
-        } catch (_: Exception) {
-            Toast.makeText(this, "No browser or WhatsApp handler found", Toast.LENGTH_LONG).show()
-        }
-    }
+        val number = phone.text.toString().filter { it.isDigit() }
+        val msg = message.text.toString()
 
-    private fun sendSms() {
-        val phone = numberBox.text.toString().trim()
-        val body = messageBox.text.toString()
-        if (phone.isBlank() || body.isBlank()) {
-            Toast.makeText(this, "Enter a phone number and message", Toast.LENGTH_LONG).show()
+        if (number.isBlank() || msg.isBlank()) {
+            status.text = "Enter mobile number and message first."
             return
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS), permissionCode + 1)
-            return
-        }
+
         try {
-            SmsManager.getDefault().sendTextMessage(phone, null, body, null, null)
-            Toast.makeText(this, "SMS handed to the mobile network", Toast.LENGTH_LONG).show()
+            val url = "https://wa.me/$number?text=${Uri.encode(msg)}"
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
-            Toast.makeText(this, "SMS failed: ${e.message}", Toast.LENGTH_LONG).show()
+            status.text = "WhatsApp could not be opened."
         }
     }
 
-    private fun showContacts() {
-        val sample = customers.values.take(30).joinToString("\n") { "${it.name} — ${it.phone}" }
-        preview.text = if (sample.isBlank()) "No contacts imported yet." else sample
+    private fun openSms() {
+        val number = phone.text.toString()
+        val msg = message.text.toString()
+
+        if (number.isBlank() || msg.isBlank()) {
+            status.text = "Enter mobile number and message first."
+            return
+        }
+
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("smsto:$number")
+            putExtra("sms_body", msg)
+        }
+        startActivity(intent)
     }
 
-    private fun refreshCount() {
-        countView.text = "Contacts available: ${customers.size}"
+    private fun readContacts() {
+        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS)
+            == PackageManager.PERMISSION_GRANTED) {
+            showContactCount()
+        } else {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.READ_CONTACTS), 101
+            )
+        }
+    }
+
+    private fun showContactCount() {
+        val cursor = contentResolver.query(
+            ContactsContract.Contacts.CONTENT_URI,
+            arrayOf(ContactsContract.Contacts._ID),
+            null, null, null
+        )
+        val count = cursor?.count ?: 0
+        cursor?.close()
+        contactCount.text = "Contacts: $count"
+        status.text = "● Contacts loaded successfully"
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 101 && grantResults.isNotEmpty()
+            && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            showContactCount()
+        } else if (requestCode == 101) {
+            status.text = "Contact permission not granted."
+        }
     }
 }
