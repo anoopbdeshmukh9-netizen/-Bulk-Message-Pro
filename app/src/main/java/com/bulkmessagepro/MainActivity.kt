@@ -39,6 +39,24 @@ private var smsIndex = 0
     setBackgroundColor(android.graphics.Color.rgb(238, 243, 255))
         }
 
+       val themeButton = Button(this).apply {
+    text = "🌙 Dark Mode"
+    textSize = 14f
+    isAllCaps = false
+    setOnClickListener {
+        isDarkMode = !isDarkMode
+
+        if (isDarkMode) {
+            layout.setBackgroundColor(android.graphics.Color.rgb(18, 24, 40))
+            text = "☀️ Light Mode"
+        } else {
+            layout.setBackgroundColor(android.graphics.Color.rgb(238, 243, 255))
+            text = "🌙 Dark Mode"
+        }
+    }
+}
+
+layout.addView(themeButton)
         layout.addView(TextView(this).apply {
     text = "BULK MESSAGE PRO"
     textSize = 27f
