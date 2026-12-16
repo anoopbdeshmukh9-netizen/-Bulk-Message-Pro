@@ -48,11 +48,13 @@ private var smsIndex = 0
 })
 
         layout.addView(TextView(this).apply {
-            text = "MULTI CONTACT CAMPAIGN"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 20)
-        })
+    text = "SMART MULTI CONTACT CAMPAIGN"
+    textSize = 13f
+    setTextColor(android.graphics.Color.rgb(95, 110, 145))
+    gravity = Gravity.CENTER
+    letterSpacing = 0.15f
+    setPadding(0, 0, 0, 28)
+})
 
         addButton(layout, "Select Multiple Contacts") {
             loadContacts(false)
