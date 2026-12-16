@@ -5,8 +5,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
 import android.content.Intent
-import android.net.Uri
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.ContactsContract
 import android.view.Gravity
 import android.view.ViewGroup
@@ -22,6 +22,10 @@ class MainActivity : Activity() {
     private val contacts = ArrayList<Pair<String, String>>()
     private val selectedNumbers = LinkedHashSet<String>()
 
+    private var pendingSelectAll = false
+    private var whatsappQueue = ArrayList<String>()
+    private var whatsappIndex = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -30,24 +34,22 @@ class MainActivity : Activity() {
             setPadding(28, 30, 28, 25)
         }
 
-        val title = TextView(this).apply {
+        layout.addView(TextView(this).apply {
             text = "Bulk Message Pro"
             textSize = 26f
             gravity = Gravity.CENTER
             setPadding(0, 10, 0, 20)
-        }
-        layout.addView(title)
+        })
 
-        val subtitle = TextView(this).apply {
+        layout.addView(TextView(this).apply {
             text = "MULTI CONTACT CAMPAIGN"
             textSize = 15f
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, 20)
-        }
-        layout.addView(subtitle)
+        })
 
         addButton(layout, "Select Multiple Contacts") {
-            loadContacts()
+            loadContacts(false)
         }
 
         addButton(layout, "Select All Contacts") {
@@ -56,6 +58,8 @@ class MainActivity : Activity() {
 
         addButton(layout, "Clear Selection") {
             selectedNumbers.clear()
+            whatsappQueue.clear()
+            whatsappIndex = 0
             updateStatus()
         }
 
@@ -76,8 +80,12 @@ class MainActivity : Activity() {
             prepareBulkSms()
         }
 
-        addButton(layout, "Open WhatsApp") {
-            openWhatsApp()
+        addButton(layout, "Start WhatsApp Business Campaign") {
+            startWhatsAppCampaign()
+        }
+
+        addButton(layout, "Open Next Contact") {
+            openNextWhatsAppContact()
         }
 
         statusText = TextView(this).apply {
@@ -125,6 +133,8 @@ class MainActivity : Activity() {
         if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS)
             != PackageManager.PERMISSION_GRANTED) {
 
+            pendingSelectAll = selectAll
+
             requestPermissions(
                 arrayOf(android.Manifest.permission.READ_CONTACTS),
                 101
@@ -169,10 +179,13 @@ class MainActivity : Activity() {
         }
 
         if (selectAll) {
+            selectedNumbers.clear()
             contacts.forEach {
                 selectedNumbers.add(it.second)
             }
             updateStatus()
+            statusText.text =
+                "All ${selectedNumbers.size} contacts selected."
         } else {
             showContactPicker()
         }
@@ -215,7 +228,6 @@ class MainActivity : Activity() {
     private fun prepareBulkSms() {
 
         val message = messageInput.text.toString().trim()
-
         val numbers = LinkedHashSet(selectedNumbers)
 
         val manualNumber = phoneInput.text.toString().trim()
@@ -235,39 +247,67 @@ class MainActivity : Activity() {
 
         try {
             val intent = Intent(Intent.ACTION_SENDTO).apply {
-                data = Uri.parse(
-                    "smsto:${numbers.joinToString(";")}"
-                )
+                data = Uri.parse("smsto:${numbers.joinToString(";")}")
                 putExtra("sms_body", message)
             }
 
             startActivity(intent)
             statusText.text =
-                "SMS composer opened for ${numbers.size} numbers."
+                "SMS composer opened for ${numbers.size} numbers. Review before sending."
 
         } catch (e: Exception) {
             statusText.text = "No SMS application found."
         }
     }
 
-    private fun openWhatsApp() {
+    private fun startWhatsAppCampaign() {
 
         val message = messageInput.text.toString().trim()
 
-        val number = if (selectedNumbers.size == 1) {
-            selectedNumbers.first()
-        } else if (selectedNumbers.isEmpty()) {
-            phoneInput.text.toString().trim()
-        } else {
-            statusText.text =
-                "Select only one contact for WhatsApp."
+        if (message.isBlank()) {
+            statusText.text = "Please enter a message."
             return
         }
 
+        val numbers = LinkedHashSet(selectedNumbers)
+
+        val manualNumber = phoneInput.text.toString().trim()
+        if (manualNumber.isNotBlank()) {
+            numbers.add(manualNumber)
+        }
+
+        if (numbers.isEmpty()) {
+            statusText.text = "Please select contacts or enter a number."
+            return
+        }
+
+        whatsappQueue = ArrayList(numbers)
+        whatsappIndex = 0
+
+        statusText.text =
+            "WhatsApp campaign ready: ${whatsappQueue.size} contacts."
+
+        openNextWhatsAppContact()
+    }
+
+    private fun openNextWhatsAppContact() {
+
+        if (whatsappQueue.isEmpty()) {
+            statusText.text = "Start a WhatsApp campaign first."
+            return
+        }
+
+        if (whatsappIndex >= whatsappQueue.size) {
+            statusText.text = "Campaign contact list completed."
+            return
+        }
+
+        val number = whatsappQueue[whatsappIndex]
         val cleanNumber = number.filter { it.isDigit() }
+        val message = messageInput.text.toString().trim()
 
         if (cleanNumber.isBlank() || message.isBlank()) {
-            statusText.text = "Enter one number and a message."
+            statusText.text = "Invalid number or empty message."
             return
         }
 
@@ -275,14 +315,23 @@ class MainActivity : Activity() {
             val url =
                 "https://wa.me/$cleanNumber?text=${Uri.encode(message)}"
 
-            startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            )
+            val intent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse(url)
+            ).apply {
+                setPackage("com.whatsapp.w4b")
+            }
 
-            statusText.text = "Opening WhatsApp..."
+            startActivity(intent)
+
+            whatsappIndex++
+
+            statusText.text =
+                "Opened contact ${whatsappIndex} of ${whatsappQueue.size}. Send manually, then return and tap Open Next Contact."
 
         } catch (e: Exception) {
-            statusText.text = "Unable to open WhatsApp."
+            statusText.text =
+                "WhatsApp Business could not be opened. Check that it is installed."
         }
     }
 
@@ -299,7 +348,9 @@ class MainActivity : Activity() {
             grantResults.isNotEmpty() &&
             grantResults[0] == PackageManager.PERMISSION_GRANTED
         ) {
-            loadContacts()
+            val selectAll = pendingSelectAll
+            pendingSelectAll = false
+            loadContacts(selectAll)
         } else {
             statusText.text = "Contact permission denied."
         }
