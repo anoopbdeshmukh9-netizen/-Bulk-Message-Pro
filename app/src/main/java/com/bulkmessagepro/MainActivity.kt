@@ -24,7 +24,10 @@ class MainActivity : Activity() {
 
     private var pendingSelectAll = false
     private var whatsappQueue = ArrayList<String>()
-    private var whatsappIndex = 0
+    private val SMS_BATCH_SIZE = 30
+private var whatsappIndex = 0
+    private var smsQueue = ArrayList<String>()
+private var smsIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,9 +79,9 @@ class MainActivity : Activity() {
         }
         layout.addView(messageInput)
 
-        addButton(layout, "Prepare Bulk SMS") {
-            prepareBulkSms()
-        }
+        addButton(layout, "Next SMS Batch") {
+    openNextSmsBatch()
+}
 
         addButton(layout, "Start WhatsApp Business Campaign") {
             startWhatsAppCampaign()
@@ -225,40 +228,76 @@ class MainActivity : Activity() {
             "Selected contacts: ${selectedNumbers.size}"
     }
 
-    private fun prepareBulkSms() {
+    
 
-        val message = messageInput.text.toString().trim()
-        val numbers = LinkedHashSet(selectedNumbers)
+private fun prepareBulkSms() {
 
-        val manualNumber = phoneInput.text.toString().trim()
-        if (manualNumber.isNotBlank()) {
-            numbers.add(manualNumber)
-        }
+    val message = messageInput.text.toString().trim()
 
-        if (numbers.isEmpty()) {
-            statusText.text = "Please select contacts or enter a number."
-            return
-        }
+    val numbers = LinkedHashSet(selectedNumbers)
 
-        if (message.isBlank()) {
-            statusText.text = "Please enter a message."
-            return
-        }
-
-        try {
-            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                data = Uri.parse("smsto:${numbers.joinToString(";")}")
-                putExtra("sms_body", message)
-            }
-
-            startActivity(intent)
-            statusText.text =
-                "SMS composer opened for ${numbers.size} numbers. Review before sending."
-
-        } catch (e: Exception) {
-            statusText.text = "No SMS application found."
-        }
+    val manualNumber = phoneInput.text.toString().trim()
+    if (manualNumber.isNotBlank()) {
+        numbers.add(manualNumber)
     }
+
+    if (numbers.isEmpty()) {
+        statusText.text = "Please select contacts or enter a number."
+        return
+    }
+
+    if (message.isBlank()) {
+        statusText.text = "Please enter a message."
+        return
+    }
+
+    smsQueue = ArrayList(numbers)
+    smsIndex = 0
+
+    openNextSmsBatch()
+}
+
+private fun openNextSmsBatch() {
+
+    if (smsQueue.isEmpty()) {
+        statusText.text = "Please prepare SMS first."
+        return
+    }
+
+    if (smsIndex >= smsQueue.size) {
+        statusText.text = "All SMS batches completed."
+        return
+    }
+
+    val startIndex = smsIndex
+    val endIndex = minOf(
+        smsIndex + SMS_BATCH_SIZE,
+        smsQueue.size
+    )
+
+    val batch = smsQueue.subList(startIndex, endIndex)
+    val message = messageInput.text.toString().trim()
+
+    try {
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("smsto:${batch.joinToString(";")}")
+            putExtra("sms_body", message)
+        }
+
+        startActivity(intent)
+
+        smsIndex = endIndex
+
+        val batchNumber =
+            (startIndex / SMS_BATCH_SIZE) + 1
+
+        statusText.text =
+            "Batch $batchNumber opened: ${batch.size} contacts. Remaining: ${smsQueue.size - smsIndex}"
+
+    } catch (e: Exception) {
+        statusText.text = "No SMS application found."
+    }
+}
 
     private fun startWhatsAppCampaign() {
 
