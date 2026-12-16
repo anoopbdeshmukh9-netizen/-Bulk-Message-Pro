@@ -105,21 +105,32 @@ private fun createMainScreen(): android.view.View {
         setPadding(0, 8, 0, 22)
     })
 
-    val dashboard = TextView(this).apply {
-        text = "◈  CAMPAIGN DASHBOARD\n\n" +
-            "CONTACTS SELECTED\n${selectedNumbers.size}\n\n" +
-            "SMS BATCH SIZE\n$SMS_BATCH_SIZE"
-        textSize = 17f
-        typeface = android.graphics.Typeface.DEFAULT_BOLD
-        setTextColor(textColor)
-        setPadding(22, 24, 22, 24)
-        background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = 28f
-            setColor(cardColor)
-            setStroke(2, android.graphics.Color.rgb(55, 150, 235))
-        }
+    
+val dashboard = TextView(this).apply {
+    text = "◈  CAMPAIGN COMMAND CENTER\n\n" +
+        "CONTACTS SELECTED\n${selectedNumbers.size}\n\n" +
+        "SMS BATCH SIZE\n$SMS_BATCH_SIZE"
+    textSize = 18f
+    typeface = android.graphics.Typeface.DEFAULT_BOLD
+    setTextColor(textColor)
+    setPadding(24, 28, 24, 28)
+
+    background = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        intArrayOf(
+            android.graphics.Color.rgb(20, 45, 85),
+            android.graphics.Color.rgb(35, 75, 125),
+            android.graphics.Color.rgb(35, 35, 95)
+        )
+    ).apply {
+        cornerRadius = 32f
+        setStroke(2, android.graphics.Color.rgb(75, 185, 255))
     }
-    layout.addView(dashboard)
+
+    elevation = 14f
+}
+layout.addView(dashboard)
+
 
     addSectionTitle(layout, "◈ CONTACT CONTROL")
 
@@ -196,48 +207,85 @@ private fun createMainScreen(): android.view.View {
     return scroll
 }
 
+
 private fun addSectionTitle(layout: LinearLayout, title: String) {
     val label = TextView(this).apply {
         text = title
         textSize = 16f
         typeface = android.graphics.Typeface.DEFAULT_BOLD
-        setTextColor(android.graphics.Color.rgb(65, 165, 245))
-        setPadding(6, 26, 6, 12)
+        setTextColor(android.graphics.Color.rgb(75, 190, 255))
+        setPadding(18, 16, 18, 16)
+
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(
+                android.graphics.Color.rgb(22, 40, 75),
+                android.graphics.Color.rgb(35, 65, 110)
+            )
+        ).apply {
+            cornerRadius = 22f
+            setStroke(1, android.graphics.Color.rgb(65, 155, 230))
+        }
+
+        elevation = 5f
     }
-    layout.addView(label)
-}
 
-
-
-    private fun addButton(
-        layout: LinearLayout,
-        label: String,
-        action: () -> Unit
-    ) {
-        val button = Button(this).apply {
-    text = label
-    textSize = 15f
-    isAllCaps = false
-    setTextColor(android.graphics.Color.WHITE)
-    setBackgroundTintList(
-        android.content.res.ColorStateList.valueOf(
-            android.graphics.Color.rgb(55, 85, 190)
-        )
+    layout.addView(
+        label,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = 18
+            bottomMargin = 12
+        }
     )
-    setPadding(18, 18, 18, 18)
-    setOnClickListener { action() }
 }
 
-        layout.addView(
-            button,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = 10
-            }
-        )
+
+
+    
+private fun addButton(
+    layout: LinearLayout,
+    label: String,
+    action: () -> Unit
+) {
+    val button = Button(this).apply {
+        text = label
+        textSize = 15f
+        isAllCaps = false
+        setTextColor(android.graphics.Color.WHITE)
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(
+                android.graphics.Color.rgb(35, 95, 220),
+                android.graphics.Color.rgb(0, 190, 220),
+                android.graphics.Color.rgb(100, 75, 220)
+            )
+        ).apply {
+            cornerRadius = 28f
+            setStroke(2, android.graphics.Color.rgb(100, 190, 255))
+        }
+
+        setPadding(18, 18, 18, 18)
+        elevation = 10f
+        stateListAnimator = null
+        setOnClickListener { action() }
     }
+
+    layout.addView(
+        button,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = 14
+        }
+    )
+}
+
 
     private fun loadContacts(selectAll: Boolean = false) {
 
