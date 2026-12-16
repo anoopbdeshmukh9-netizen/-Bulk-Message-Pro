@@ -33,8 +33,9 @@ private var smsIndex = 0
         super.onCreate(savedInstanceState)
 
         val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(28, 30, 28, 25)
+    orientation = LinearLayout.VERTICAL
+    setPadding(24, 30, 24, 25)
+    setBackgroundColor(android.graphics.Color.rgb(238, 243, 255))
         }
 
         layout.addView(TextView(this).apply {
