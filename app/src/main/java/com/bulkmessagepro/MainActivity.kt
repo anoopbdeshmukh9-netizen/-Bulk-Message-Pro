@@ -100,6 +100,14 @@ private var smsIndex = 0
 }
         layout.addView(messageInput)
 
+        layout.addView(TextView(this).apply {
+    text = "✉  SMS CAMPAIGN"
+    textSize = 18f
+    setTextColor(android.graphics.Color.rgb(35, 55, 110))
+    typeface = android.graphics.Typeface.DEFAULT_BOLD
+    setPadding(18, 20, 18, 20)
+    setBackgroundColor(android.graphics.Color.rgb(210, 222, 250))
+})
         addButton(layout, "Prepare Bulk SMS") {
     prepareBulkSms()
 }
@@ -107,6 +115,14 @@ private var smsIndex = 0
     openNextSmsBatch()
 }
 
+        layout.addView(TextView(this).apply {
+    text = "●  WHATSAPP BUSINESS CAMPAIGN"
+    textSize = 18f
+    setTextColor(android.graphics.Color.rgb(35, 55, 110))
+    typeface = android.graphics.Typeface.DEFAULT_BOLD
+    setPadding(18, 20, 18, 20)
+    setBackgroundColor(android.graphics.Color.rgb(210, 222, 250))
+})
         addButton(layout, "Start WhatsApp Business Campaign") {
             startWhatsAppCampaign()
         }
