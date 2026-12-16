@@ -72,16 +72,32 @@ private var smsIndex = 0
         }
 
         phoneInput = EditText(this).apply {
-            hint = "Enter mobile number with country code"
-            inputType = InputType.TYPE_CLASS_PHONE
-        }
+    hint = "Enter mobile number with country code"
+    inputType = InputType.TYPE_CLASS_PHONE
+    textSize = 16f
+    setPadding(20, 22, 20, 22)
+    setHintTextColor(android.graphics.Color.GRAY)
+    setBackgroundTintList(
+        android.content.res.ColorStateList.valueOf(
+            android.graphics.Color.rgb(75, 100, 190)
+        )
+    )
+}
         layout.addView(phoneInput)
 
         messageInput = EditText(this).apply {
-            hint = "Type your campaign message..."
-            minLines = 4
-            gravity = Gravity.TOP
-        }
+    hint = "Type your campaign message..."
+    minLines = 4
+    gravity = Gravity.TOP
+    textSize = 16f
+    setPadding(20, 20, 20, 20)
+    setHintTextColor(android.graphics.Color.GRAY)
+    setBackgroundTintList(
+        android.content.res.ColorStateList.valueOf(
+            android.graphics.Color.rgb(75, 100, 190)
+        )
+    )
+}
         layout.addView(messageInput)
 
         addButton(layout, "Prepare Bulk SMS") {
@@ -100,10 +116,13 @@ private var smsIndex = 0
         }
 
         statusText = TextView(this).apply {
-            text = "Selected contacts: 0"
-            textSize = 16f
-            setPadding(0, 20, 0, 0)
-        }
+    text = "Selected contacts: 0"
+    textSize = 16f
+    setTextColor(android.graphics.Color.rgb(35, 55, 110))
+    typeface = android.graphics.Typeface.DEFAULT_BOLD
+    setPadding(18, 25, 18, 25)
+    setBackgroundColor(android.graphics.Color.rgb(220, 230, 250))
+}
         layout.addView(statusText)
 
         val scroll = ScrollView(this)
