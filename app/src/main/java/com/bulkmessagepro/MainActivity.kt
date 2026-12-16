@@ -18,6 +18,7 @@ class MainActivity : Activity() {
     private lateinit var phoneInput: EditText
     private lateinit var messageInput: EditText
     private lateinit var statusText: TextView
+    private var isDarkMode = false
 
     private val contacts = ArrayList<Pair<String, String>>()
     private val selectedNumbers = LinkedHashSet<String>()
