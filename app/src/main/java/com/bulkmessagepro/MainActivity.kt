@@ -39,11 +39,13 @@ private var smsIndex = 0
         }
 
         layout.addView(TextView(this).apply {
-            text = "Bulk Message Pro"
-            textSize = 26f
-            gravity = Gravity.CENTER
-            setPadding(0, 10, 0, 20)
-        })
+    text = "BULK MESSAGE PRO"
+    textSize = 27f
+    setTextColor(android.graphics.Color.rgb(35, 55, 110))
+    typeface = android.graphics.Typeface.DEFAULT_BOLD
+    gravity = Gravity.CENTER
+    setPadding(0, 25, 0, 12)
+})
 
         layout.addView(TextView(this).apply {
             text = "MULTI CONTACT CAMPAIGN"
