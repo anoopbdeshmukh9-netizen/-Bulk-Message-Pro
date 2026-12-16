@@ -234,7 +234,6 @@ private var smsIndex = 0
     
 
 private fun prepareBulkSms() {
-private fun prepareBulkSms() {
     val message = messageInput.text.toString().trim()
 
     if (message.isBlank()) {
