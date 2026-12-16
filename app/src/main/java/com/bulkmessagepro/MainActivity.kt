@@ -79,6 +79,9 @@ private var smsIndex = 0
         }
         layout.addView(messageInput)
 
+        addButton(layout, "Prepare Bulk SMS") {
+    prepareBulkSms()
+}
         addButton(layout, "Next SMS Batch") {
     openNextSmsBatch()
 }
