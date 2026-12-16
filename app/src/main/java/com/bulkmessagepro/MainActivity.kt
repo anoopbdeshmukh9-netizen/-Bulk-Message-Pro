@@ -30,147 +30,184 @@ private var whatsappIndex = 0
     private var smsQueue = ArrayList<String>()
 private var smsIndex = 0
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    setContentView(createMainScreen())
+}
 
-        val layout = LinearLayout(this).apply {
-    orientation = LinearLayout.VERTICAL
-    setPadding(24, 30, 24, 25)
-    setBackgroundColor(android.graphics.Color.rgb(238, 243, 255))
-        }
+private fun createMainScreen(): android.view.View {
+    val bg = if (isDarkMode)
+        android.graphics.Color.rgb(10, 14, 28)
+    else
+        android.graphics.Color.rgb(237, 243, 255)
 
-       val themeButton = Button(this).apply {
-    text = "🌙 Dark Mode"
-    textSize = 14f
-    isAllCaps = false
-    setOnClickListener {
-        isDarkMode = !isDarkMode
+    val textColor = if (isDarkMode)
+        android.graphics.Color.WHITE
+    else
+        android.graphics.Color.rgb(25, 40, 75)
 
-        if (isDarkMode) {
-            layout.setBackgroundColor(android.graphics.Color.rgb(18, 24, 40))
-            text = "☀️ Light Mode"
-        } else {
-            layout.setBackgroundColor(android.graphics.Color.rgb(238, 243, 255))
-            text = "🌙 Dark Mode"
+    val cardColor = if (isDarkMode)
+        android.graphics.Color.rgb(25, 38, 65)
+    else
+        android.graphics.Color.WHITE
+
+    val layout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(20, 24, 20, 30)
+        setBackgroundColor(bg)
+    }
+
+    val scroll = ScrollView(this)
+    scroll.addView(layout)
+
+    val header = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+
+    val brand = TextView(this).apply {
+        text = "✦ BULK MESSAGE PRO"
+        textSize = 21f
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        setTextColor(textColor)
+    }
+
+    val brandParams = LinearLayout.LayoutParams(
+        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+    )
+    header.addView(brand, brandParams)
+
+    val theme = Button(this).apply {
+        text = if (isDarkMode) "☀️" else "🌙"
+        textSize = 20f
+        isAllCaps = false
+        setOnClickListener {
+            val oldPhone = phoneInput.text.toString()
+            val oldMessage = messageInput.text.toString()
+
+            isDarkMode = !isDarkMode
+            setContentView(createMainScreen())
+
+            phoneInput.setText(oldPhone)
+            messageInput.setText(oldMessage)
         }
     }
-}
 
-layout.addView(themeButton)
-        layout.addView(TextView(this).apply {
-    text = "BULK MESSAGE PRO"
-    textSize = 27f
-    setTextColor(android.graphics.Color.rgb(35, 55, 110))
-    typeface = android.graphics.Typeface.DEFAULT_BOLD
-    gravity = Gravity.CENTER
-    setPadding(0, 25, 0, 12)
-})
+    header.addView(theme)
+    layout.addView(header)
 
-        layout.addView(TextView(this).apply {
-    text = "SMART MULTI CONTACT CAMPAIGN"
-    textSize = 13f
-    setTextColor(android.graphics.Color.rgb(95, 110, 145))
-    gravity = Gravity.CENTER
-    letterSpacing = 0.15f
-    setPadding(0, 0, 0, 28)
-})
+    layout.addView(TextView(this).apply {
+        text = "NEXT-GEN CAMPAIGN COMMAND CENTER"
+        textSize = 11f
+        letterSpacing = 0.15f
+        setTextColor(android.graphics.Color.rgb(70, 155, 230))
+        setPadding(0, 8, 0, 22)
+    })
 
-        addButton(layout, "Select Multiple Contacts") {
-            loadContacts(false)
+    val dashboard = TextView(this).apply {
+        text = "◈  CAMPAIGN DASHBOARD\n\n" +
+            "CONTACTS SELECTED\n${selectedNumbers.size}\n\n" +
+            "SMS BATCH SIZE\n$SMS_BATCH_SIZE"
+        textSize = 17f
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        setTextColor(textColor)
+        setPadding(22, 24, 22, 24)
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 28f
+            setColor(cardColor)
+            setStroke(2, android.graphics.Color.rgb(55, 150, 235))
         }
-
-        addButton(layout, "Select All Contacts") {
-            loadContacts(true)
-        }
-
-        addButton(layout, "Clear Selection") {
-            selectedNumbers.clear()
-            whatsappQueue.clear()
-            whatsappIndex = 0
-            updateStatus()
-        }
-
-        phoneInput = EditText(this).apply {
-    hint = "Enter mobile number with country code"
-    inputType = InputType.TYPE_CLASS_PHONE
-    textSize = 16f
-    setPadding(20, 22, 20, 22)
-    setHintTextColor(android.graphics.Color.GRAY)
-    setBackgroundTintList(
-        android.content.res.ColorStateList.valueOf(
-            android.graphics.Color.rgb(75, 100, 190)
-        )
-    )
-}
-        layout.addView(phoneInput)
-
-        messageInput = EditText(this).apply {
-    hint = "Type your campaign message..."
-    minLines = 4
-    gravity = Gravity.TOP
-    textSize = 16f
-    setPadding(20, 20, 20, 20)
-    setHintTextColor(android.graphics.Color.GRAY)
-    setBackgroundTintList(
-        android.content.res.ColorStateList.valueOf(
-            android.graphics.Color.rgb(75, 100, 190)
-        )
-    )
-}
-        layout.addView(messageInput)
-
-        layout.addView(TextView(this).apply {
-    text = "✉  SMS CAMPAIGN"
-    textSize = 18f
-    setTextColor(android.graphics.Color.rgb(35, 55, 110))
-    typeface = android.graphics.Typeface.DEFAULT_BOLD
-    setPadding(18, 20, 18, 20)
-    setBackgroundColor(android.graphics.Color.rgb(210, 222, 250))
-})
-        addButton(layout, "Prepare Bulk SMS") {
-    prepareBulkSms()
-}
-        addButton(layout, "Next SMS Batch") {
-    openNextSmsBatch()
-}
-
-        layout.addView(TextView(this).apply {
-    text = "●  WHATSAPP BUSINESS CAMPAIGN"
-    textSize = 18f
-    setTextColor(android.graphics.Color.rgb(35, 55, 110))
-    typeface = android.graphics.Typeface.DEFAULT_BOLD
-    setPadding(18, 20, 18, 20)
-    setBackgroundColor(android.graphics.Color.rgb(210, 222, 250))
-})
-        addButton(layout, "Start WhatsApp Business Campaign") {
-            startWhatsAppCampaign()
-        }
-
-        addButton(layout, "Open Next Contact") {
-            openNextWhatsAppContact()
-        }
-
-        statusText = TextView(this).apply {
-    text = "Selected contacts: 0"
-    textSize = 16f
-    setTextColor(android.graphics.Color.rgb(35, 55, 110))
-    typeface = android.graphics.Typeface.DEFAULT_BOLD
-    setPadding(18, 25, 18, 25)
-    setBackgroundColor(android.graphics.Color.rgb(220, 230, 250))
-}
-        layout.addView(statusText)
-
-        val scroll = ScrollView(this)
-        scroll.addView(layout)
-
-        setContentView(
-            scroll,
-            ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
     }
+    layout.addView(dashboard)
+
+    addSectionTitle(layout, "◈ CONTACT CONTROL")
+
+    addButton(layout, "＋ Select Multiple Contacts") {
+        loadContacts(false)
+    }
+
+    addButton(layout, "◎ Select All Contacts") {
+        loadContacts(true)
+    }
+
+    addButton(layout, "✕ Clear Selection") {
+        selectedNumbers.clear()
+        whatsappQueue.clear()
+        whatsappIndex = 0
+        updateStatus()
+    }
+
+    phoneInput = EditText(this).apply {
+        hint = "Enter mobile number with country code"
+        inputType = InputType.TYPE_CLASS_PHONE
+        textSize = 16f
+        setSingleLine(true)
+        setPadding(18, 18, 18, 18)
+        setTextColor(textColor)
+        setHintTextColor(android.graphics.Color.GRAY)
+    }
+    layout.addView(phoneInput)
+
+    messageInput = EditText(this).apply {
+        hint = "Type your campaign message..."
+        minLines = 4
+        gravity = Gravity.TOP
+        textSize = 16f
+        setPadding(18, 18, 18, 18)
+        setTextColor(textColor)
+        setHintTextColor(android.graphics.Color.GRAY)
+    }
+    layout.addView(messageInput)
+
+    addSectionTitle(layout, "✉ SMS CAMPAIGN")
+
+    addButton(layout, "⚡ Prepare Bulk SMS") {
+        prepareBulkSms()
+    }
+
+    addButton(layout, "→ Next SMS Batch") {
+        openNextSmsBatch()
+    }
+
+    addSectionTitle(layout, "◉ WHATSAPP BUSINESS")
+
+    addButton(layout, "⚡ Start WhatsApp Campaign") {
+        startWhatsAppCampaign()
+    }
+
+    addButton(layout, "→ Open Next Contact") {
+        openNextWhatsAppContact()
+    }
+
+    statusText = TextView(this).apply {
+        text = "● Ready | Selected contacts: ${selectedNumbers.size}"
+        textSize = 15f
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        setTextColor(textColor)
+        setPadding(20, 22, 20, 22)
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 22f
+            setColor(cardColor)
+        }
+    }
+    layout.addView(statusText)
+
+    return scroll
+}
+
+private fun addSectionTitle(layout: LinearLayout, title: String) {
+    val label = TextView(this).apply {
+        text = title
+        textSize = 16f
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        setTextColor(android.graphics.Color.rgb(65, 165, 245))
+        setPadding(6, 26, 6, 12)
+    }
+    layout.addView(label)
+}
+
+
 
     private fun addButton(
         layout: LinearLayout,
