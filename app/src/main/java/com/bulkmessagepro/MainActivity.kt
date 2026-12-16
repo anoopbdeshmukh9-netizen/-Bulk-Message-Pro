@@ -285,7 +285,7 @@ private fun openNextSmsBatch() {
 
     try {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("smsto:${batch.joinToString(";")}")
+            data = Uri.parse("smsto:${batch.joinToString(",")}")
             putExtra("sms_body", message)
         }
 
