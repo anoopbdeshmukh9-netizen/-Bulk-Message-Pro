@@ -234,34 +234,41 @@ private var smsIndex = 0
     
 
 private fun prepareBulkSms() {
-
+private fun prepareBulkSms() {
     val message = messageInput.text.toString().trim()
-
-    val numbers = LinkedHashSet(selectedNumbers)
-
-    val manualNumber = phoneInput.text.toString().trim()
-    if (manualNumber.isNotBlank()) {
-        numbers.add(manualNumber)
-    }
-
-    if (numbers.isEmpty()) {
-        statusText.text = "Please select contacts or enter a number."
-        return
-    }
 
     if (message.isBlank()) {
         statusText.text = "Please enter a message."
         return
     }
 
+    if (contacts.isEmpty()) {
+        statusText.text = "First tap Select All Contacts."
+        return
+    }
+
+    val numbers = LinkedHashSet<String>()
+
+    contacts.forEach {
+        val number = it.second.trim()
+        if (number.isNotBlank()) numbers.add(number)
+    }
+
+    val manualNumber = phoneInput.text.toString().trim()
+    if (manualNumber.isNotBlank()) numbers.add(manualNumber)
+
     smsQueue = ArrayList(numbers)
     smsIndex = 0
+
+    if (smsQueue.isEmpty()) {
+        statusText.text = "No valid contacts found."
+        return
+    }
 
     openNextSmsBatch()
 }
 
 private fun openNextSmsBatch() {
-
     if (smsQueue.isEmpty()) {
         statusText.text = "Please prepare SMS first."
         return
@@ -273,12 +280,8 @@ private fun openNextSmsBatch() {
     }
 
     val startIndex = smsIndex
-    val endIndex = minOf(
-        smsIndex + SMS_BATCH_SIZE,
-        smsQueue.size
-    )
-
-    val batch = smsQueue.subList(startIndex, endIndex)
+    val endIndex = minOf(startIndex + SMS_BATCH_SIZE, smsQueue.size)
+    val batch = smsQueue.subList(startIndex, endIndex).toList()
     val message = messageInput.text.toString().trim()
 
     try {
@@ -291,14 +294,13 @@ private fun openNextSmsBatch() {
 
         smsIndex = endIndex
 
-        val batchNumber =
-            (startIndex / SMS_BATCH_SIZE) + 1
+        val batchNumber = (startIndex / SMS_BATCH_SIZE) + 1
 
         statusText.text =
             "Batch $batchNumber opened: ${batch.size} contacts. Remaining: ${smsQueue.size - smsIndex}"
 
     } catch (e: Exception) {
-        statusText.text = "No SMS application found."
+        statusText.text = "Could not open SMS app."
     }
 }
 
