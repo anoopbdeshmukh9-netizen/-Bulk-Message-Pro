@@ -124,9 +124,18 @@ private var smsIndex = 0
         action: () -> Unit
     ) {
         val button = Button(this).apply {
-            text = label
-            setOnClickListener { action() }
-        }
+    text = label
+    textSize = 15f
+    isAllCaps = false
+    setTextColor(android.graphics.Color.WHITE)
+    setBackgroundTintList(
+        android.content.res.ColorStateList.valueOf(
+            android.graphics.Color.rgb(55, 85, 190)
+        )
+    )
+    setPadding(18, 18, 18, 18)
+    setOnClickListener { action() }
+}
 
         layout.addView(
             button,
